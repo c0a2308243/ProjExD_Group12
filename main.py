@@ -93,6 +93,31 @@ def make_music(bpm, pattern):
 
     return pg.mixer.Sound(buffer=data)
 
+class Speed:
+    """タイルの落下速度を管理するクラス"""
+
+    def __init__(self):
+        # 初期速度を1.0に設定
+        self.speed = 1.0
+
+    def change(self, key):
+        """左右のキーで落下速度を変更する"""
+
+        # 右キーで速度を上げる
+        if key == pg.K_RIGHT:
+            self.speed = min(2.0, round(self.speed + 0.1, 1))
+
+        # 左キーで速度を下げる
+        elif key == pg.K_LEFT:
+            self.speed = max(0.5, round(self.speed - 0.1, 1))
+
+    def draw(self):
+        """現在の落下速度を画面に表示する"""
+
+        draw_text(
+            f"< SPEED : {self.speed:.1f}x >",
+            40, 400, 450, BLUE
+        )
 
 class Tile:
     """落下するタイルを管理するクラス"""
@@ -110,10 +135,14 @@ class Tile:
         # タイルの縦位置
         self.y = 0
 
-    def update(self, elapsed, beat):
+    def update(self, elapsed, beat, speed):
         """曲の拍に合わせてタイルを移動する"""
+
+        # 判定ラインに到達するまでの残り時間
         remaining = self.hit_time - elapsed
-        self.y = LINE_Y - remaining * LINE_Y / (beat * 4)
+
+        # 設定した速度を落下速度に反映する
+        self.y = LINE_Y - remaining * LINE_Y / (beat * 4) * speed
 
     def draw(self):
         """タイルを描画する"""
@@ -173,6 +202,9 @@ def main():
 
     # 選択中の曲
     song_index = 0
+
+    # タイルの落下速度を管理する
+    speed = Speed()
 
     # キー設定用の番号
     key_index = 0
@@ -238,6 +270,9 @@ def main():
 
                 # 曲選択画面
                 elif scene == "select":
+
+                    # 左右キーでタイルの落下速度を変更
+                    speed.change(event.key)
 
                     # 上下キーで曲を変更
                     if event.key == pg.K_UP:
@@ -323,6 +358,9 @@ def main():
                     45, 400, 300 + i * 80, color
                 )
 
+            # 現在の落下速度を表示
+            speed.draw()
+
             draw_text("UP / DOWN : SELECT", 35, 400, 520)
             draw_text("ENTER : PLAY", 35, 400, 570)
             draw_text("ESC : BACK", 35, 400, 620)
@@ -333,7 +371,7 @@ def main():
 
             # タイルの移動と描画
             for tile in tiles[:]:
-                tile.update(elapsed, beat)
+                tile.update(elapsed, beat, speed.speed)
                 tile.draw()
 
                 # 判定時間を過ぎたタイルを削除
